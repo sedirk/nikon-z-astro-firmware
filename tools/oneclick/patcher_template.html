@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>尼康 Z6 C3.80 天文增强固件一键制作工具 | Nikon Z6 Astro Firmware One-Click Patcher</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --text: #1a202c;
+    --muted: #4a5568;
+    --border: #cbd5e1;
+    --primary: #15803d;
+    --primary-hover: #166534;
+    --blue: #1d4ed8;
+    --blue-hover: #1e40af;
+    --ok-bg: #ecfdf5;
+    --ok-border: #10b981;
+    --err-bg: #fef2f2;
+    --err-border: #ef4444;
+    --warn-bg: #fffbeb;
+    --warn-border: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px 14px 48px;
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 18px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  h1 { font-size: 26px; margin: 0; line-height: 1.35; }
+  .sub { color: var(--muted); font-size: 16px; margin: 6px 0 0; }
+  .lang-btn {
+    padding: 10px 18px;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: 999px;
+    border: 2px solid var(--blue);
+    background: #eff6ff;
+    color: var(--blue);
+    cursor: pointer;
+  }
+  .lang-btn:hover { background: #dbeafe; }
+  .badge-offline {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    margin-top: 8px;
+  }
+  .step {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+  .step-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 22px;
+    font-weight: 800;
+    margin: 0 0 12px;
+  }
+  .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--blue);
+    color: #fff;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 15px 24px;
+    font-size: 20px;
+    font-weight: 800;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .btn-blue { background: var(--blue); color: #fff; }
+  .btn-blue:hover { background: var(--blue-hover); }
+  .btn-green {
+    background: var(--primary);
+    color: #fff;
+    width: 100%;
+    padding: 20px 24px;
+    font-size: 23px;
+  }
+  .btn-green:hover { background: var(--primary-hover); }
+  .btn-green:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+  }
+  .btn-outline {
+    background: #f8fafc;
+    color: #1e293b;
+    border: 2px solid #64748b;
+    font-size: 18px;
+    padding: 12px 18px;
+  }
+  .btn-outline:hover { background: #e2e8f0; }
+  .dropzone {
+    border: 3px dashed #3b82f6;
+    background: #f8fafc;
+    border-radius: 14px;
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .dropzone:hover, .dropzone.drag {
+    background: #eff6ff;
+    border-color: var(--blue);
+  }
+  .dropzone-main { font-size: 22px; font-weight: 800; color: var(--blue); }
+  .dropzone-hint { font-size: 16px; color: var(--muted); margin-top: 6px; }
+  .status-box {
+    margin-top: 14px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    font-size: 18px;
+    display: none;
+  }
+  .status-ok { display: block; background: var(--ok-bg); border: 2px solid var(--ok-border); color: #065f46; }
+  .status-err { display: block; background: var(--err-bg); border: 2px solid var(--err-border); color: #991b1b; }
+  .status-warn { display: block; background: var(--warn-bg); border: 2px solid var(--warn-border); color: #92400e; }
+  .ver-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    font-size: 18px;
+  }
+  select {
+    font-size: 18px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: #fff;
+    font-weight: 700;
+  }
+  .dl-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .flash-steps {
+    margin: 10px 0 0;
+    padding-left: 24px;
+    font-size: 18px;
+  }
+  .flash-steps li { margin-bottom: 8px; }
+  code {
+    background: #e2e8f0;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-family: Consolas, Menlo, monospace;
+    font-size: 0.92em;
+  }
+  details { margin-top: 14px; font-size: 15px; color: var(--muted); }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1 id="t_title">尼康 Z6 (C3.80) 天文增强固件一键制作工具</h1>
+      <p class="sub" id="t_sub">无需安装 Python 或任何编程环境 · 纯本机离线合成 · 自动双重校验</p>
+      <span class="badge-offline" id="t_badge">🔒 100% 浏览器本机运行，不上传任何文件，不含尼康固件本体</span>
+    </div>
+    <button class="lang-btn" id="langBtn" type="button">English / 中文</button>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="step">
+    <div class="step-title"><span class="num">1</span><span id="t_s1_title">第一步：去尼康官网下载原版 C3.80 固件</span></div>
+    <p id="t_s1_desc" style="margin:0 0 14px;">如果您电脑里还没有 <code>Z_6_0380.bin</code>（约 33.3 MB），请点击下方蓝色按钮打开尼康官方下载中心，滑到底部勾选「同意」并点击「下载」即可：</p>
+    <a class="btn btn-blue" id="nikonLink" href="https://downloadcenter.nikonimglib.com/zh-cn/download/fw/557.html" target="_blank" rel="noopener noreferrer">🌐 打开尼康官网下载 Z_6_0380.bin</a>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="step">
+    <div class="step-title"><span class="num">2</span><span id="t_s2_title">第二步：选中刚才下载的 Z_6_0380.bin</span></div>
+    <input type="file" id="fileInput" accept=".bin,.bi,application/octet-stream" style="display:none">
+    <div class="dropzone" id="dropzone">
+      <div class="dropzone-main" id="t_drop_main">📂 点击这里选择 Z_6_0380.bin 文件</div>
+      <div class="dropzone-hint" id="t_drop_hint">（去「下载 / Downloads」文件夹里点选它，或者直接把文件拖进这个方框里）</div>
+    </div>
+    <div id="fileStatus" class="status-box"></div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="step">
+    <div class="step-title"><span class="num">3</span><span id="t_s3_title">第三步：一键生成天文增强刷机固件</span></div>
+    <div class="ver-row">
+      <label for="verSelect"><strong id="t_ver_label">选择增强版本：</strong></label>
+      <select id="verSelect">
+        <option value="m26" id="t_opt_m26">Modified26（最新正式版，强烈推荐：直通RAW + 红光夜视 + 待机保焦 + 600秒慢门）</option>
+        <option value="m24" id="t_opt_m24">Modified24（历史稳定版：直通RAW + 红光夜视 + 600秒慢门）</option>
+      </select>
+    </div>
+    <button class="btn btn-green" id="buildBtn" type="button" disabled>✨ 一键生成刷机固件 (EG162080.BIN)</button>
+    <div id="buildStatus" class="status-box"></div>
+    <div id="downloadArea" class="dl-grid" style="display:none">
+      <button class="btn btn-green" id="saveMainBtn" type="button">📥 保存刷机固件 EG162080.BIN（拷进存储卡根目录即可升级）</button>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-outline" id="saveZipBtn" type="button">📦 下载完整压缩包 (.zip，含增强版 + 原厂回退版 + 说明书)</button>
+        <button class="btn btn-outline" id="saveDirBtn" type="button" style="display:none">💳 直接一键写入读卡器存储卡根目录</button>
+        <button class="btn btn-outline" id="saveStockBtn" type="button">↩️ 单独保存官方原版回退固件 (EG162080.BIN)</button>
+      </div>
+      <details>
+        <summary id="t_detail_sum" style="cursor:pointer; font-weight:700;">查看 SHA-256 / CRC-16 完整校验凭据</summary>
+        <pre id="receiptPre"></pre>
+      </details>
+    </div>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="step">
+    <div class="step-title"><span class="num">4</span><span id="t_s4_title">第四步：如何刷进尼康 Z6 相机（超简单 4 步）</span></div>
+    <ol class="flash-steps" id="t_flash_list">
+      <li>把保存出来的 <strong><code>EG162080.BIN</code></strong> 复制到相机格式化过的 <strong>XQD / CFexpress 存储卡最外层根目录</strong>（不要放进任何子文件夹，卡根目录只保留这一个 <code>.BIN</code> 文件）；</li>
+      <li>给相机装上<strong>满电原厂电池</strong>，插入存储卡并开机；</li>
+      <li>按机身菜单键进入 <strong>「设定菜单（小扳手图标）→ 固件版本 → 版本升级」</strong>，按屏幕提示确认；</li>
+      <li>耐心等待约 2 分钟提示升级完成后关机重启即可！（升级途中千万不要关机或拔电池；日后想恢复官方原版，把回退包里的 <code>EG162080.BIN</code> 放进卡根目录重刷即可）。</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+"use strict";
+const BUNDLE = __PATCHER_BUNDLE_JSON__;
+
+const I18N = {
+  zh: {
+    title: "尼康 Z6 (C3.80) 天文增强固件一键制作工具",
+    sub: "无需安装 Python 或任何编程环境 · 纯本机离线合成 · 自动双重校验",
+    badge: "🔒 100% 浏览器本机运行，不上传任何文件，不含尼康固件本体",
+    s1_title: "第一步：去尼康官网下载原版 C3.80 固件",
+    s1_desc: "如果您电脑里还没有 <code>Z_6_0380.bin</code>（约 33.3 MB），请点击下方蓝色按钮打开尼康官方下载中心，滑到底部勾选「同意」并点击「下载」即可：",
+    nikon_btn: "🌐 打开尼康官网下载 Z_6_0380.bin",
+    nikon_url: "https://downloadcenter.nikonimglib.com/zh-cn/download/fw/557.html",
+    s2_title: "第二步：选中刚才下载的 Z_6_0380.bin",
+    drop_main: "📂 点击这里选择 Z_6_0380.bin 文件",
+    drop_hint: "（去「下载 / Downloads」文件夹里点选它，或者直接把文件拖进这个方框里）",
+    s3_title: "第三步：一键生成天文增强刷机固件",
+    ver_label: "选择增强版本：",
+    opt_m26: "Modified26（最新正式版，强烈推荐：直通RAW + 红光夜视 + 待机保焦 + 600秒慢门）",
+    opt_m24: "Modified24（历史稳定版：直通RAW + 红光夜视 + 600秒慢门）",
+    build_btn: "✨ 一键生成刷机固件 (EG162080.BIN)",
+    save_main: "📥 保存刷机固件 EG162080.BIN（拷进存储卡根目录即可升级）",
+    save_zip: "📦 下载完整压缩包 (.zip，含增强版 + 原厂回退版 + 说明书)",
+    save_dir: "💳 直接一键写入读卡器存储卡根目录",
+    save_stock: "↩️ 单独保存官方原版回退固件 (EG162080.BIN)",
+    detail_sum: "查看 SHA-256 / CRC-16 完整校验凭据",
+    s4_title: "第四步：如何刷进尼康 Z6 相机（超简单 4 步）",
+    flash_html: [
+      "<li>把保存出来的 <strong><code>EG162080.BIN</code></strong> 复制到相机格式化过的 <strong>XQD / CFexpress 存储卡最外层根目录</strong>（不要放进任何子文件夹，卡根目录只保留这一个 <code>.BIN</code> 文件）；</li>",
+      "<li>给相机装上<strong>满电原厂电池</strong>，插入存储卡并开机；</li>",
+      "<li>按机身菜单键进入 <strong>「设定菜单（小扳手图标）→ 固件版本 → 版本升级」</strong>，按屏幕提示确认；</li>",
+      "<li>耐心等待约 2 分钟提示升级完成后关机重启即可！（升级途中千万不要关机或拔电池；日后想恢复官方原版，把回退包里的 <code>EG162080.BIN</code> 放进卡根目录重刷即可）。</li>"
+    ].join(""),
+    checking_file: "⏳ 正在核验官方固件完整性，请稍候（约 1 秒）...",
+    file_ok: "✅ 已成功识别尼康官方原版 Z6 C3.80 固件！请点击下方绿色按钮一键生成。",
+    file_err_prefix: "❌ 文件核验未通过：",
+    building: "⏳ 正在解包、写入天文补丁并执行双向回逆与 CRC-16 / SHA-256 校验...",
+    build_ok_m26: "🎉 Modified26 天文增强固件生成成功！全部 117 处补丁、CRC-16 (0xdd4d) 与 SHA-256 校验 100% 通过！已自动为您弹出保存窗口（若未弹出请点下方绿色按钮）：",
+    build_ok_m24: "🎉 Modified24 天文增强固件生成成功！全部 112 处补丁、CRC-16 (0x8799) 与 SHA-256 校验 100% 通过！已自动为您弹出保存窗口（若未弹出请点下方绿色按钮）：",
+    card_ok: "✅ 已成功写入您选择的文件夹/存储卡根目录（EG162080.BIN），并完成回读校验！"
+  },
+  en: {
+    title: "Nikon Z6 (C3.80) Astro Firmware One-Click Patcher",
+    sub: "No Python or developer tools needed · 100% Offline Local Patching · Dual Cryptographic Verification",
+    badge: "🔒 Runs 100% locally in your browser. Zero uploads. Contains zero proprietary Nikon firmware.",
+    s1_title: "Step 1: Download Official Z6 C3.80 Firmware from Nikon",
+    s1_desc: "If you do not have <code>Z_6_0380.bin</code> (~33.3 MB) yet, click the blue button below to open Nikon Download Center, accept the agreement at the bottom, and click Download:",
+    nikon_btn: "🌐 Open Nikon Download Center (Z_6_0380.bin)",
+    nikon_url: "https://downloadcenter.nikonimglib.com/en/download/fw/557.html",
+    s2_title: "Step 2: Select Your Downloaded Z_6_0380.bin",
+    drop_main: "📂 Click Here to Select Z_6_0380.bin",
+    drop_hint: "(Select it from your Downloads folder, or drag & drop the file into this box)",
+    s3_title: "Step 3: One-Click Build Astro Firmware",
+    ver_label: "Target Release:",
+    opt_m26: "Modified26 (Latest Recommended: Direct RAW + Red Display + Standby Focus v3 + 600s)",
+    opt_m24: "Modified24 (Previous Release: Direct RAW + Red Display + 600s)",
+    build_btn: "✨ Generate Astro Firmware (EG162080.BIN)",
+    save_main: "📥 Save Patched EG162080.BIN (Copy to Memory Card Root to Flash)",
+    save_zip: "📦 Download Complete Flash Kit (.zip: Patched + Stock Rollback + Guide)",
+    save_dir: "💳 Write EG162080.BIN Directly to Memory Card Folder",
+    save_stock: "↩️ Download Stock C3.80 Rollback Module (EG162080.BIN)",
+    detail_sum: "View Full SHA-256 / CRC-16 Verification Receipt",
+    s4_title: "Step 4: How to Update Your Nikon Z6 (4 Easy Steps)",
+    flash_html: [
+      "<li>Copy the generated <strong><code>EG162080.BIN</code></strong> to the <strong>top-level root directory</strong> of an in-camera formatted XQD / CFexpress card (keep only ONE <code>.BIN</code> file at card root);</li>",
+      "<li>Insert a <strong>fully charged battery</strong> and the memory card into your Z6 and power it on;</li>",
+      "<li>Open <strong>Setup Menu (wrench icon) → Firmware version → Update</strong> and follow the on-screen prompts;</li>",
+      "<li>Wait ~2 minutes until the update completes, then turn the camera off. (Never remove battery/card during update. You can revert anytime with the Stock Rollback <code>EG162080.BIN</code>).</li>"
+    ].join(""),
+    checking_file: "⏳ Verifying official Nikon firmware SHA-256 & container integrity...",
+    file_ok: "✅ Verified official Nikon Z6 C3.80 firmware! Click the big green button below to build.",
+    file_err_prefix: "❌ Verification failed: ",
+    building: "⏳ Decoding, applying patches, and running byte-reversal + CRC-16 / SHA-256 checks...",
+    build_ok_m26: "🎉 Modified26 Astro Firmware built & verified! All 117 edits, CRC-16 (0xdd4d), and SHA-256 passed 100%!",
+    build_ok_m24: "🎉 Modified24 Astro Firmware built & verified! All 112 edits, CRC-16 (0x8799), and SHA-256 passed 100%!",
+    card_ok: "✅ Successfully wrote and verified EG162080.BIN in the selected folder/card!"
+  }
+};
+
+// Pure-JS SHA-256 (works offline on file:// even without SecureContext SubtleCrypto)
+const SHA256_K = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+
+function sha256HexSync(bytes) {
+  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+  const len = bytes.length;
+  const bitHi = Math.floor((len * 8) / 4294967296) >>> 0;
+  const bitLo = (len * 8) >>> 0;
+  const padLen = ((len + 9 + 63) & ~63);
+  const w = new Uint32Array(64);
+  const tail = new Uint8Array(padLen - (len & ~63));
+  const rem = len & 63;
+  if (rem > 0) tail.set(bytes.subarray(len - rem));
+  tail[rem] = 0x80;
+  const dvTail = new DataView(tail.buffer);
+  dvTail.setUint32(tail.length - 8, bitHi, false);
+  dvTail.setUint32(tail.length - 4, bitLo, false);
+
+  const mainEnd = len & ~63;
+  const dvMain = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let pass = 0; pass < 2; pass++) {
+    const dv = pass === 0 ? dvMain : dvTail;
+    const limit = pass === 0 ? mainEnd : tail.length;
+    for (let off = 0; off < limit; off += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+      for (let i = 16; i < 64; i++) {
+        const x = w[i - 15], y = w[i - 2];
+        const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+        const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        const ch = (e & f) ^ (~e & g);
+        const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+        const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+      h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+    }
+  }
+  return [h0,h1,h2,h3,h4,h5,h6,h7].map(v => v.toString(16).padStart(8, "0")).join("");
+}
+
+// Lookup-table CRC-16/XMODEM (poly 0x1021, init 0x0000)
+const CRC16_TAB = (() => {
+  const t = new Uint16Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i << 8;
+    for (let b = 0; b < 8; b++) c = (c & 0x8000) ? ((c << 1) ^ 0x1021) & 0xffff : (c << 1) & 0xffff;
+    t[i] = c;
+  }
+  return t;
+})();
+
+function crc16Xmodem(bytes, endExclusive) {
+  const end = endExclusive === undefined ? bytes.length : endExclusive;
+  let crc = 0;
+  for (let i = 0; i < end; i++) {
+    crc = ((crc << 8) & 0xffff) ^ CRC16_TAB[((crc >>> 8) ^ bytes[i]) & 0xff];
+  }
+  return crc;
+}
+
+// CRC-32 & minimal STORE ZIP writer
+const CRC32_TAB = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let b = 0; b < 8; b++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC32_TAB[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function buildStoreZip(entries) {
+  const enc = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  const dosTime = (0 << 11) | (0 << 5) | 0;
+  const dosDate = ((2026 - 1980) << 9) | (11 << 5) | 25;
+
+  for (const item of entries) {
+    const nameBytes = enc.encode(item.name);
+    const data = item.data;
+    const sum = crc32(data);
+    const lh = new Uint8Array(30 + nameBytes.length);
+    const ldv = new DataView(lh.buffer);
+    ldv.setUint32(0, 0x04034b50, true);
+    ldv.setUint16(4, 20, true);
+    ldv.setUint16(6, 0x0800, true);
+    ldv.setUint16(8, 0, true);
+    ldv.setUint16(10, dosTime, true);
+    ldv.setUint16(12, dosDate, true);
+    ldv.setUint32(14, sum, true);
+    ldv.setUint32(18, data.length, true);
+    ldv.setUint32(22, data.length, true);
+    ldv.setUint16(26, nameBytes.length, true);
+    lh.set(nameBytes, 30);
+    localParts.push(lh, data);
+
+    const ch = new Uint8Array(46 + nameBytes.length);
+    const cdv = new DataView(ch.buffer);
+    cdv.setUint32(0, 0x02014b50, true);
+    cdv.setUint16(4, 20, true);
+    cdv.setUint16(6, 20, true);
+    cdv.setUint16(8, 0x0800, true);
+    cdv.setUint16(10, 0, true);
+    cdv.setUint16(12, dosTime, true);
+    cdv.setUint16(14, dosDate, true);
+    cdv.setUint32(16, sum, true);
+    cdv.setUint32(20, data.length, true);
+    cdv.setUint32(24, data.length, true);
+    cdv.setUint16(28, nameBytes.length, true);
+    cdv.setUint32(42, offset, true);
+    ch.set(nameBytes, 46);
+    centralParts.push(ch);
+
+    offset += lh.length + data.length;
+  }
+
+  let centralSize = 0;
+  for (const c of centralParts) centralSize += c.length;
+  const eocd = new Uint8Array(22);
+  const edv = new DataView(eocd.buffer);
+  edv.setUint32(0, 0x06054b50, true);
+  edv.setUint16(8, entries.length, true);
+  edv.setUint16(10, entries.length, true);
+  edv.setUint32(12, centralSize, true);
+  edv.setUint32(16, offset, true);
+
+  const out = new Uint8Array(offset + centralSize + 22);
+  let pos = 0;
+  for (const p of localParts) { out.set(p, pos); pos += p.length; }
+  for (const p of centralParts) { out.set(p, pos); pos += p.length; }
+  out.set(eocd, pos);
+  return out;
+}
+
+function hexToBytes(hex) {
+  const out = new Uint8Array(hex.length >>> 1);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+  return out;
+}
+
+function decodeStockEgModule(rawBytes) {
+  const digest = sha256HexSync(rawBytes);
+  if (rawBytes.length === BUNDLE.stock_size && digest === BUNDLE.stock_sha256) {
+    if (crc16Xmodem(rawBytes) !== 0) throw new Error("Decoded eg1620_038000.bi CRC-16 check failed");
+    return new Uint8Array(rawBytes);
+  }
+  if (rawBytes.length !== BUNDLE.container_size || digest !== BUNDLE.container_sha256) {
+    throw new Error(
+      "Not official Nikon Z6 C3.80 Z_6_0380.bin (got " + rawBytes.length.toLocaleString() +
+      " bytes, SHA-256 " + digest.slice(0, 16) + "...; expected " + BUNDLE.container_size.toLocaleString() +
+      " bytes, SHA-256 " + BUNDLE.container_sha256.slice(0, 16) + "...)"
+    );
+  }
+  const encoded = rawBytes.subarray(32);
+  const za = BUNDLE.zero_anchor;
+  const cols = new Uint8Array(256);
+  const anchorByte = encoded[za];
+  for (let i = 0; i < 256; i++) cols[i] = encoded[za + i] ^ anchorByte;
+
+  const vals = new Int16Array(512);
+  vals.fill(-1);
+  vals[0] = 0;
+  for (const off of BUNDLE.zero_samples) {
+    const row = (off >>> 8) & 255;
+    const blk = 256 + ((off >>> 16) & 255);
+    const v = encoded[off] ^ cols[off & 255];
+    if (vals[row] !== -1) {
+      const rec = vals[row] ^ v;
+      if (vals[blk] !== -1 && vals[blk] !== rec) throw new Error("Inconsistent container mask samples");
+      vals[blk] = rec;
+    } else if (vals[blk] !== -1) {
+      vals[row] = vals[blk] ^ v;
+    } else {
+      throw new Error("Disconnected mask sample ordering");
+    }
+  }
+  for (let i = 0; i < 512; i++) if (vals[i] === -1) throw new Error("Incomplete mask recovery");
+
+  const pattern = new Uint8Array(65536);
+  for (let r = 0; r < 256; r++) {
+    const rv = vals[r];
+    const base = r << 8;
+    for (let c = 0; c < 256; c++) pattern[base + c] = cols[c] ^ rv;
+  }
+
+  const body = new Uint8Array(encoded.length);
+  body.set(encoded.subarray(0, 32), 0);
+  for (let start = 0; start < body.length; start += 65536) {
+    const high = vals[256 + ((start >>> 16) & 255)];
+    const stop = Math.min(start + 65536, body.length);
+    const low = Math.max(start, 32);
+    for (let i = low; i < stop; i++) {
+      body[i] = encoded[i] ^ pattern[i - start] ^ high;
+    }
+  }
+
+  const bdv = new DataView(body.buffer, body.byteOffset, body.byteLength);
+  const nMods = bdv.getUint32(32, false);
+  const hdrSz = bdv.getUint32(36, false);
+  if (nMods !== 4 || hdrSz !== 176) throw new Error("Unexpected container inner header");
+  const calcBodyCrc = crc16Xmodem(body, body.length - 16);
+  const storedBodyCrc = bdv.getUint16(body.length - 16, false);
+  if (calcBodyCrc !== storedBodyCrc) throw new Error("Decoded container inner CRC-16 mismatch");
+
+  let cursor = hdrSz;
+  for (let idx = 0; idx < nMods; idx++) {
+    const recOff = 48 + 32 * idx;
+    let name = "";
+    for (let j = 0; j < 16 && body[recOff + j] !== 0; j++) name += String.fromCharCode(body[recOff + j]);
+    const start = bdv.getUint32(recOff + 16, false);
+    const size = bdv.getUint32(recOff + 20, false);
+    if (start !== cursor || start + size > body.length - 16) throw new Error("Invalid module bounds");
+    if (name === "eg1620_038000.bi") {
+      const eg = body.slice(start, start + size);
+      if (crc16Xmodem(eg) !== 0) throw new Error("EG module CRC-16 check failed");
+      const egSha = sha256HexSync(eg);
+      if (eg.length !== BUNDLE.stock_size || egSha !== BUNDLE.stock_sha256) {
+        throw new Error("Decoded EG module SHA-256 mismatch");
+      }
+      return eg;
+    }
+    cursor = start + size;
+  }
+  throw new Error("Module eg1620_038000.bi not found in container");
+}
+
+function applyVariantPatch(stockBytes, variantKey) {
+  const spec = BUNDLE.variants[variantKey];
+  if (!spec) throw new Error("Unknown variant: " + variantKey);
+  if (stockBytes.length !== BUNDLE.stock_size) throw new Error("Stock module length mismatch");
+
+  const out = new Uint8Array(stockBytes);
+  let appliedCount = 0;
+  let prevEnd = 0;
+  const activeEdits = [];
+
+  for (const row of BUNDLE.edits) {
+    const off = row[0];
+    const befSpec = row[1];
+    const aftHex = row[2];
+    const inM24 = row[3];
+    if (variantKey === "m24" && !inM24) continue;
+
+    const aft = hexToBytes(aftHex);
+    const len = aft.length;
+    if (off < prevEnd || off + len > out.length - 2) throw new Error("Patch span bounds error at " + off);
+    prevEnd = off + len;
+
+    let bef;
+    if (typeof befSpec === "number") {
+      if (befSpec !== len) throw new Error("Zero-span length mismatch");
+      bef = new Uint8Array(len);
+    } else {
+      bef = hexToBytes(befSpec);
+    }
+    for (let i = 0; i < len; i++) {
+      if (stockBytes[off + i] !== bef[i]) {
+        throw new Error("Stock before-byte mismatch at offset 0x" + (off + i).toString(16));
+      }
+    }
+    out.set(aft, off);
+    activeEdits.push([off, bef]);
+    appliedCount++;
+  }
+
+  if (appliedCount !== spec.total_edits) {
+    throw new Error("Applied edit count mismatch: " + appliedCount + " vs " + spec.total_edits);
+  }
+
+  const crc = crc16Xmodem(out, out.length - 2);
+  out[out.length - 2] = (crc >>> 8) & 0xff;
+  out[out.length - 1] = crc & 0xff;
+  if (crc16Xmodem(out) !== 0) throw new Error("Patched CRC-16 remainder non-zero");
+
+  const crcHex = "0x" + crc.toString(16).padStart(4, "0");
+  if (crcHex !== spec.crc16_hqx) {
+    throw new Error("Patched CRC-16 mismatch: " + crcHex + " != " + spec.crc16_hqx);
+  }
+  const outSha = sha256HexSync(out);
+  if (outSha !== spec.sha256) {
+    throw new Error("Patched SHA-256 mismatch: " + outSha + " != " + spec.sha256);
+  }
+
+  // Full byte-for-byte reversibility back to Stock C3.80
+  const rev = new Uint8Array(out);
+  for (const [off, bef] of activeEdits) rev.set(bef, off);
+  const revCrc = crc16Xmodem(rev, rev.length - 2);
+  rev[rev.length - 2] = (revCrc >>> 8) & 0xff;
+  rev[rev.length - 1] = revCrc & 0xff;
+  for (let i = 0; i < stockBytes.length; i++) {
+    if (rev[i] !== stockBytes[i]) throw new Error("Byte-for-byte reversal check failed at " + i);
+  }
+
+  return {
+    patched: out,
+    sha256: outSha,
+    crc16_hqx: crcHex,
+    total_edits: appliedCount,
+    slot_dir: spec.slot_dir,
+    kit_name: spec.kit_name
+  };
+}
+
+// Self-test hook for automated Chromium verification
+window.__runPatcherSelfTest = function(rawArrayBuffer) {
+  const raw = new Uint8Array(rawArrayBuffer);
+  const stock = decodeStockEgModule(raw);
+  const m26 = applyVariantPatch(stock, "m26");
+  const m24 = applyVariantPatch(stock, "m24");
+  let negRejected = false;
+  try {
+    const bad = new Uint8Array(raw.subarray(0, 1024));
+    decodeStockEgModule(bad);
+  } catch (_) {
+    negRejected = true;
+  }
+  return {
+    stock_sha256: sha256HexSync(stock),
+    stock_size: stock.length,
+    m26_sha256: m26.sha256,
+    m26_crc16: m26.crc16_hqx,
+    m26_edits: m26.total_edits,
+    m24_sha256: m24.sha256,
+    m24_crc16: m24.crc16_hqx,
+    m24_edits: m24.total_edits,
+    negative_rejected: negRejected
+  };
+};
+
+// UI Wiring
+let curLang = (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+let loadedStock = null;
+let lastBuild = null;
+
+function applyLang() {
+  const t = I18N[curLang];
+  document.documentElement.lang = curLang === "zh" ? "zh-CN" : "en";
+  document.getElementById("t_title").textContent = t.title;
+  document.getElementById("t_sub").textContent = t.sub;
+  document.getElementById("t_badge").textContent = t.badge;
+  document.getElementById("t_s1_title").textContent = t.s1_title;
+  document.getElementById("t_s1_desc").innerHTML = t.s1_desc;
+  const nl = document.getElementById("nikonLink");
+  nl.textContent = t.nikon_btn;
+  nl.href = t.nikon_url;
+  document.getElementById("t_s2_title").textContent = t.s2_title;
+  document.getElementById("t_drop_main").textContent = t.drop_main;
+  document.getElementById("t_drop_hint").textContent = t.drop_hint;
+  document.getElementById("t_s3_title").textContent = t.s3_title;
+  document.getElementById("t_ver_label").textContent = t.ver_label;
+  document.getElementById("t_opt_m26").textContent = t.opt_m26;
+  document.getElementById("t_opt_m24").textContent = t.opt_m24;
+  document.getElementById("buildBtn").textContent = t.build_btn;
+  document.getElementById("saveMainBtn").textContent = t.save_main;
+  document.getElementById("saveZipBtn").textContent = t.save_zip;
+  document.getElementById("saveDirBtn").textContent = t.save_dir;
+  document.getElementById("saveStockBtn").textContent = t.save_stock;
+  document.getElementById("t_detail_sum").textContent = t.detail_sum;
+  document.getElementById("t_s4_title").textContent = t.s4_title;
+  document.getElementById("t_flash_list").innerHTML = t.flash_html;
+}
+
+document.getElementById("langBtn").addEventListener("click", () => {
+  curLang = curLang === "zh" ? "en" : "zh";
+  applyLang();
+});
+
+if (typeof window.showDirectoryPicker === "function") {
+  document.getElementById("saveDirBtn").style.display = "inline-flex";
+}
+
+function triggerDownload(bytes, filename) {
+  const blob = new Blob([bytes], { type: "application/octet-stream" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
+}
+
+function handleSelectedFile(file) {
+  if (!file) return;
+  const fsBox = document.getElementById("fileStatus");
+  const bsBox = document.getElementById("buildStatus");
+  const dlArea = document.getElementById("downloadArea");
+  bsBox.className = "status-box";
+  dlArea.style.display = "none";
+  loadedStock = null;
+  lastBuild = null;
+  document.getElementById("buildBtn").disabled = true;
+
+  fsBox.className = "status-box status-warn";
+  fsBox.textContent = I18N[curLang].checking_file;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    setTimeout(() => {
+      try {
+        const raw = new Uint8Array(reader.result);
+        loadedStock = decodeStockEgModule(raw);
+        fsBox.className = "status-box status-ok";
+        fsBox.textContent = I18N[curLang].file_ok + " (" + file.name + ")";
+        document.getElementById("buildBtn").disabled = false;
+      } catch (err) {
+        fsBox.className = "status-box status-err";
+        fsBox.textContent = I18N[curLang].file_err_prefix + (err && err.message ? err.message : String(err));
+      }
+    }, 30);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+const dropzone = document.getElementById("dropzone");
+const fileInput = document.getElementById("fileInput");
+dropzone.addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", (e) => handleSelectedFile(e.target.files[0]));
+dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag"); });
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+dropzone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dropzone.classList.remove("drag");
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+    handleSelectedFile(e.dataTransfer.files[0]);
+  }
+});
+
+document.getElementById("buildBtn").addEventListener("click", () => {
+  if (!loadedStock) return;
+  const ver = document.getElementById("verSelect").value;
+  const bsBox = document.getElementById("buildStatus");
+  const dlArea = document.getElementById("downloadArea");
+  bsBox.className = "status-box status-warn";
+  bsBox.textContent = I18N[curLang].building;
+  dlArea.style.display = "none";
+
+  setTimeout(() => {
+    try {
+      lastBuild = applyVariantPatch(loadedStock, ver);
+      lastBuild.variant = ver;
+      bsBox.className = "status-box status-ok";
+      bsBox.textContent = ver === "m26" ? I18N[curLang].build_ok_m26 : I18N[curLang].build_ok_m24;
+      document.getElementById("receiptPre").textContent = JSON.stringify({
+        status: "PASS",
+        variant: ver === "m26" ? "Modified26" : "Modified24",
+        output_filename: "EG162080.BIN",
+        size_bytes: lastBuild.patched.length,
+        sha256: lastBuild.sha256,
+        crc16_xmodem: lastBuild.crc16_hqx,
+        verified_patch_spans: lastBuild.total_edits,
+        stock_rollback_sha256: BUNDLE.stock_sha256
+      }, null, 2);
+      dlArea.style.display = "grid";
+      triggerDownload(lastBuild.patched, "EG162080.BIN");
+    } catch (err) {
+      bsBox.className = "status-box status-err";
+      bsBox.textContent = I18N[curLang].file_err_prefix + (err && err.message ? err.message : String(err));
+    }
+  }, 30);
+});
+
+document.getElementById("saveMainBtn").addEventListener("click", () => {
+  if (lastBuild) triggerDownload(lastBuild.patched, "EG162080.BIN");
+});
+
+document.getElementById("saveStockBtn").addEventListener("click", () => {
+  if (loadedStock) triggerDownload(loadedStock, "EG162080.BIN");
+});
+
+document.getElementById("saveZipBtn").addEventListener("click", () => {
+  if (!lastBuild || !loadedStock) return;
+  const enc = new TextEncoder();
+  const root = lastBuild.kit_name;
+  const sums = [
+    lastBuild.sha256 + "  " + lastBuild.slot_dir + "/EG162080.BIN",
+    BUNDLE.stock_sha256 + "  02_STOCK_C380_ROLLBACK/EG162080.BIN",
+    ""
+  ].join("\n");
+  const zipBytes = buildStoreZip([
+    { name: root + "/" + lastBuild.slot_dir + "/EG162080.BIN", data: lastBuild.patched },
+    { name: root + "/02_STOCK_C380_ROLLBACK/EG162080.BIN", data: loadedStock },
+    { name: root + "/FLASH_INSTRUCTIONS.txt", data: enc.encode(BUNDLE.flash_guide) },
+    { name: root + "/SHA256SUMS.txt", data: enc.encode(sums) }
+  ]);
+  triggerDownload(zipBytes, root + ".zip");
+});
+
+document.getElementById("saveDirBtn").addEventListener("click", async () => {
+  if (!lastBuild) return;
+  try {
+    const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+    const fh = await dirHandle.getFileHandle("EG162080.BIN", { create: true });
+    const writable = await fh.createWritable();
+    await writable.write(lastBuild.patched);
+    await writable.close();
+    const readBack = new Uint8Array(await (await fh.getFile()).arrayBuffer());
+    if (sha256HexSync(readBack) !== lastBuild.sha256) {
+      throw new Error("Read-back SHA-256 mismatch on destination folder");
+    }
+    const bsBox = document.getElementById("buildStatus");
+    bsBox.className = "status-box status-ok";
+    bsBox.textContent = I18N[curLang].card_ok;
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    alert(String(err && err.message ? err.message : err));
+  }
+});
+
+applyLang();
+</script>
+</body>
+</html>

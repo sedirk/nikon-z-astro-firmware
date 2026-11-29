@@ -138,7 +138,7 @@ In the production implementation [z6_night_vision_red.py](../tools/fw/z6_night_v
 
 ### 6.1 Repurposed Factory Menu Truth Table & NVRAM Retention Note
 
-| Dimension | Stock C3.80 Factory Behavior | Production Firmware Behavior (`Modified24`) |
+| Dimension | Stock C3.80 Factory Behavior | Production Firmware Behavior (`Modified24`+, carried forward in `Modified26`) |
 | :--- | :--- | :--- |
 | **Menu Location & Property** | Setup Menu -> `Information display` / `信息显示`<br>Handler `0x104C4D54` (row `0x1D1F`), descriptor `0x114D7E58`<br>`PID 0x1111` -> `RAM 0xC24DD0EC` (`rom_default = 0` @ `0x114E3DF0`) | Same menu slot & property address, localized across all 36 languages as **`Astro red display` / `天文红光显示`** (`100%` factory font glyph coverage) |
 | **Option `0` (Reset Default)** | `SID 0x0240`: `Dark on light` (`光亮时用暗字体`, callback `0x104CE0A4`)<br>Renders a bright white-background `DISP` shooting info screen | **`Off (Standard)` / `关闭 (标准色彩)`**<br>Standard full-color display on rear LCD & OLED EVF; *Reset all settings* defaults to `0` (`Off`) |
@@ -151,7 +151,7 @@ In the production implementation [z6_night_vision_red.py](../tools/fw/z6_night_v
 
 ### 6.2 Seven Zero-Overlap Patch Spans & Stateless Single-Frame Sync
 
-1. **`0x1002E1B0` (`astro_red_cave`, `1,176` B used, `2,232` B free headroom)**: Houses `tramp_vgc_set_csc` (`0x1002E1B0`), `tramp_vgc_set_grid` (`0x1002E1E4`), `tramp_vgc_frame_sync` (`0x1002E20C`), `tramp_astro_red_lang_str` (`0x1002E2A8`), `mat_luma_red_q14` (`0x1002E2F4`: `[12288, 0..0]`), `astro_red_ui_override_table` (`0x1002E308`), and the UTF-16LE string pool (`0x1002E37C..0x1002E648`);
+1. **`0x1002E1B0` (`astro_red_cave`, `1,176` B used; with `Modified26` standby focus trampolines at `0x1002E650..0x1002E76C` using `284` B, `1,940` B free headroom remains up to `0x1002EF00`)**: Houses `tramp_vgc_set_csc` (`0x1002E1B0`), `tramp_vgc_set_grid` (`0x1002E1E4`), `tramp_vgc_frame_sync` (`0x1002E20C`), `tramp_astro_red_lang_str` (`0x1002E2A8`), `mat_luma_red_q14` (`0x1002E2F4`: `[12288, 0..0]`), `astro_red_ui_override_table` (`0x1002E308`), and the UTF-16LE string pool (`0x1002E37C..0x1002E648`);
 2. **`0x10243422` (`vgc_set_csc` prologue trampoline)**: Redirects the `(stage == 8, sub == 1)` Q14 output CSC matrix pointer to `mat_luma_red_q14` (`0x201454F0 = 0x00003000`) exclusively when `hdl->unit_off == 0x4000` (Channel 1 LCD/EVF) and `u32[0xC24DD0EC] != 0`; Channel 0 (`unit_off == 0x0000`, external HDMI) passes through untouched;
 3. **`0x10244154` (`vgc_set_grid` color-mask trampoline)**: Executes `bfc r5, #8, #16` on `[0x20145618]` to zero `G/B` bits `[23:8]` while preserving `R` and opacity `alpha` (e.g., stock `0x03D8D8D8` -> pure-red `0x030000D8`) only when `r0 == 0x20145000` and `u32[0xC24DD0EC] != 0`;
 4. **`0x102435AE` (`vgc_update_src_buf` stateless single-frame sync)**: Covers both Live View frame flips (`0x1023D746`) and menu/OSD redraws (`0x1023DBD2`). Comparing live hardware register `[0x201454F0]` (`0x3000` vs `0x4000`) against `[0xC24DD0EC]` incurs **zero steady-state MMIO writes** and zero RAM state variables, while a `0 <-> 1` transition immediately invokes `0x1024341E` and updates `[0x20145618]` within one frame without panel re-init blanking;

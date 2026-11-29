@@ -8,11 +8,22 @@ This document records the release changelog and reverse-engineering iteration hi
 
 ## Official Releases
 
-### [`v3.80-modified24`](https://github.com/sedirk/nikon-z-astro-firmware/releases/tag/v3.80-modified24) — 2026-11-21 (Latest Production Release)
+### [`v3.80-modified26`](https://github.com/sedirk/nikon-z-astro-firmware/releases/tag/v3.80-modified26) — 2026-11-27 (Latest Production Release)
 
-- **Release Artifacts & Checksums**:
-  - Pre-packaged flash kit: `Nikon-Z6-C380-Modified24-Astro-Firmware.zip` (`29,325,238` B, SHA-256: `089d694c3fe5a2eb467467ad7d44cdd8ecd9ab7fc6d76d892f09f126fd3e46dd`)
-  - Main firmware module `01_MODIFIED24/EG162080.BIN`: `33,502,842` B, SHA-256: `168dcf2ceffb2622915e06f6cf8c9f3d90a5824ea2fbb6451b28657897a89653`, CRC-16/XMODEM: `0x8799` (`112` patch spans: `18` Astro/UI + `7` night-vision red display + `3` post-exposure interval timer + `84` M-mode `60"~600"` extended shutter)
+- **Firmware-Free Release Patchers & Target Checksums**:
+  - Zero-Python one-click local patchers (distributed on GitHub Releases with zero proprietary firmware binaries): `Nikon-Z6-C380-Astro-OneClick-Patcher.exe` (`87,040` B, SHA-256: `7061b1afeabd48bb2ce505079fbcfc7182a2b7046a0960504d54e546f3e56783`) and cross-platform offline HTML app [`Nikon-Z6-C380-Astro-OneClick-Patcher.html`](../Nikon-Z6-C380-Astro-OneClick-Patcher.html) (`67,904` B, SHA-256: `1dd842040593f881dce42e99b2fa09c83490aa8e542a40d4f38fc8a2aa387ef3`; synthesizes `Modified26`, `Modified24`, and Stock C3.80 rollback locally)
+  - Locally synthesized main module `01_MODIFIED26/EG162080.BIN`: `33,502,842` B, SHA-256: `2a7faa0c0913947380065391b554a440a4e10468b757846dcb5f28c7bd8d9014`, CRC-16/XMODEM: `0xdd4d` (`117` patch spans: `18` Astro/UI + `7` night-vision red display + `5` native Z-mount `ML_LENS` standby focus retention v3 + `3` post-exposure interval timer + `84` M-mode `60"~600"` extended shutter; `7,208` byte deltas vs Stock C3.80)
+- **What Changed & Three-Switch Architecture**:
+  - **Standby & Mode-Switch Focus Retention v3 for Native & Third-Party Z-Mount Lenses (`Free Hole B 0x1002E650..0x1002E76C` `284` B + 4 `LensInfo.c` hooks)**: Identified that all direct Z-mount lenses dispatch through the `"ML_LENS"` power descriptor table (`0x114728DC` -> `MLLENS_Main 0x10232E3E` / `MLLENS_PowerOff 0x10232EFA`), where `IPC_Case02` (`0x101C1E8C`) sets `[0xC18D4158] = 1` on standby wake and triggers a hard veto in `CanRestoreSavedFocus` (`0x10162BAA`), compounded by skipped saves on Playback/pre-standby transitions and zero-overwrites on secondary unpowered disconnects. Leaving all `"F_LENS"` addresses (`0x10064514`, `0x101332BC`, `0x10133352`, `0x10136C5C`) 100% unmodified Stock C3.80, `Modified26` binds **`Setup Menu -> Save focus position`** (`PID 0x4523` @ `RAM 0xC24E2AB4`, `rom_default = 0`) with a per-cycle validity token `buf[15] = 0xA5` in `PID 0x460B` (`RAM 0xC24E2B94` / `[0xC18D4138]`) across 4 hooks (`0x10162CA0` non-destructive save guarded by `[0xC28073B0 + 0x24] != 0`, `0x10162BCE` `ML_LENS` wake gate & Playback deferral, `0x10162C2A` `Cmd 0x48` token consume, and `0x10162D24` hot-unmount/error-abort token clear), retaining exact stellar focus across standby sleep, Playback review, and cold reboots alongside `PID 0x0526` (Astro RAW) and `PID 0x1111` (Astro Red Display).
+- **Verification & Pinned Evidence**:
+  - Passed Unicorn native full-chain emulation (4 negative binary gates, `13` `SavePowerOffFocusPos` matrix cases, `14` `ML_LENS` wake/consume/clear & `Cmd 0x48` end-to-end restore cases, plus full `Modified24` / `Modified23` non-regression), `z6-qemu` dual-phase emulation (live RTOS `PID 0x4523` toggling, 4 `LensInfo.c` hooks, Stock C3.80 `F_LENS` parity, and `5,109` pure-red grid pixels), 9 single-module updater file checks + 5 offline flash-scheduler passes, and physical Nikon Z6 hardware verification (see [STANDBY_FOCUS_RETENTION_ARCHITECTURE_EN.md](STANDBY_FOCUS_RETENTION_ARCHITECTURE_EN.md), [evidence/probe_modified26_native_result.json](evidence/probe_modified26_native_result.json), [evidence/qemu_modified26_result.json](evidence/qemu_modified26_result.json), and [evidence/modified26_updater_audit.json](evidence/modified26_updater_audit.json); future new-camera native astro porting roadmap in [TODO_NEW_CAMERA_ASTRO_FEATURES_EN.md](TODO_NEW_CAMERA_ASTRO_FEATURES_EN.md)).
+
+---
+
+### [`v3.80-modified24`](https://github.com/sedirk/nikon-z-astro-firmware/releases/tag/v3.80-modified24) — 2026-11-21
+
+- **Reproducible Target Checksums** *(Note: pre-packaged firmware `.zip` assets have been retired from GitHub Releases; synthesize locally from official `Z_6_0380.bin` via the one-click patchers or `tools/build_modified24.py`)*:
+  - Locally synthesized main module `01_MODIFIED24/EG162080.BIN`: `33,502,842` B, SHA-256: `168dcf2ceffb2622915e06f6cf8c9f3d90a5824ea2fbb6451b28657897a89653`, CRC-16/XMODEM: `0x8799` (`112` patch spans: `18` Astro/UI + `7` night-vision red display + `3` post-exposure interval timer + `84` M-mode `60"~600"` extended shutter)
 - **What Changed & Repurposed Menu Summary**:
   - **In-Camera Night Vision Red Display & VGC Channel 1 Hardware Isolation (`Free Hole B 0x1002E1B0` + 6 display/UI hooks)**: Reverse-engineered Nikon Z8's `d11: Warm display colors` mechanism and deployed `Mode 2A LumaRed` (Q14 matrix word 0 `0x00003000`, `G = 0, B = 0`), stateless single-frame live sync (`0x102435AE`), and hardware framing-grid pure-red masking (`0x10244154` -> `0x20145618 = 0x030000d8`) strictly on Z6 VGC Channel 1 (`0x20144000`, rear LCD + OLED EVF), leaving Channel 0 (`0x20140000` external HDMI clean feed) as well as recorded NEF RAW, JPEGs, metering, and histograms 100% uncontaminated;
   - **Orthogonal Dual Repurposed Stock Menu Architecture (All 36 Camera Languages)**:
@@ -25,9 +36,8 @@ This document records the release changelog and reverse-engineering iteration hi
 
 ### [`v3.80-modified23`](https://github.com/sedirk/nikon-z-astro-firmware/releases/tag/v3.80-modified23) — 2026-11-19
 
-- **Release Artifacts & Checksums**:
-  - Pre-packaged flash kit: `Nikon-Z6-C380-Modified23-Astro-Firmware.zip` (`29,320,565` B, SHA-256: `1aae77b798f2768ef873d256108758d0a097537632d8fb531c04ca26c29d818e`)
-  - Main firmware module `01_MODIFIED23/EG162080.BIN`: `33,502,842` B, SHA-256: `47a5caa9521c4d81e57958626baf9660fefdc489da120840b931525968a11029`, CRC-16/XMODEM: `0xc083` (`105` patch spans: `18` Astro/UI + `3` post-exposure interval timer + `84` M-mode `60"~600"` extended shutter)
+- **Reproducible Target Checksums** *(Note: pre-packaged firmware `.zip` assets have been retired from GitHub Releases; synthesize locally from official `Z_6_0380.bin` via `tools/build_modified23.py`)*:
+  - Locally synthesized main module `01_MODIFIED23/EG162080.BIN`: `33,502,842` B, SHA-256: `47a5caa9521c4d81e57958626baf9660fefdc489da120840b931525968a11029`, CRC-16/XMODEM: `0xc083` (`105` patch spans: `18` Astro/UI + `3` post-exposure interval timer + `84` M-mode `60"~600"` extended shutter)
 - **What Changed**:
   - **Long-Exposure Uncompressed Astro RAW Hardware Bit-Packer Fix (`0x100A34D0 -> 0x1002DB5C`)**: Resolved the backend `0x100A3480` -> `0x100A34D0` uncompressed packer branch where long-exposure (`>= 1s`) frontend `format = 3` (`16-bit LE` unpacked) captures previously programmed output pack code `0`, writing `48,997,120` B and overlapping embedded preview JPEGs across rows `3633..4000`. Added the 14th `fn_is_astro_r0`-gated trampoline `tramp_a34d0` to configure EXPEED 6 hardware bit-packing to `14-bit` packed (FX `42,920,960` B, stride `10,624` B) or `12-bit` packed (FX `36,780,160` B, stride `9,104` B) with `lut_ptr = 0` lossless linear packing across all shutter speeds.
 - **Verification & Pinned Evidence**:
@@ -38,9 +48,8 @@ This document records the release changelog and reverse-engineering iteration hi
 
 ### [`v3.80-modified22`](https://github.com/sedirk/nikon-z-astro-firmware/releases/tag/v3.80-modified22) — 2026-11-17 (Initial Open-Source Release)
 
-- **Release Artifacts & Checksums**:
-  - Pre-packaged flash kit: `Nikon-Z6-C380-Modified22-Astro-Firmware.zip` (`29,318,898` B, SHA-256: `066ae056b5a84207ca7d99f31fedfc17f09c70283fbb466688137e5eed342e24`)
-  - Main firmware module `01_MODIFIED22/EG162080.BIN`: `33,502,842` B, SHA-256: `c6a23ea40f03d83c6c721e96e8b5af8a8422a7b4ed81d39222392b7635681771`, CRC-16/XMODEM: `0x48f3` (`104` patch spans)
+- **Reproducible Target Checksums** *(Note: pre-packaged firmware `.zip` assets have been retired from GitHub Releases; synthesize locally from official `Z_6_0380.bin` via `tools/build_modified22.py`)*:
+  - Locally synthesized main module `01_MODIFIED22/EG162080.BIN`: `33,502,842` B, SHA-256: `c6a23ea40f03d83c6c721e96e8b5af8a8422a7b4ed81d39222392b7635681771`, CRC-16/XMODEM: `0x48f3` (`104` patch spans)
 - **Key Capabilities Delivered**:
   - **Dual-Layer Color Space UI Toggle (`PID 0x0526` + `PID 0x130A = 0`)**: Bound the menu switch to genuine Photo Shooting Menu Color Space property `PID 0x0526` (`RAM 0xC24CDEA0`) while NOP-locking effective color space `PID 0x130A = 0 (sRGB)` at `0x1014BB28`, keeping `Z61_xxxx.NEF` / `DSC_xxxx.NEF` naming, native `sRGB` EXIF/JPEGs, 36-language UI labels, `i`-menu access, and `U1/U2/U3` bank persistence;
   - **Concentric Ring Elimination & Zeroed Channel Gain Boost**: 13 ISP hooks bypass backend replacement buffers, sanitize 54 frontend 2D shading polynomial coefficients in place, and lock 4-channel Q12 digital multipliers at `0x1011E2DC` / `0x10122CBC` to exact `4096` ($1.0000\times$ unity gain), suppressing the `0.2276 cyc/DN` FFT comb by $9.8\sim 13.5\times$ and restoring native sensor QE ratio (`R/G1 = 0.8997`);

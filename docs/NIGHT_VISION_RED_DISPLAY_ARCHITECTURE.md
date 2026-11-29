@@ -140,7 +140,7 @@ flowchart LR
 
 ### 6.1 借用的原厂菜单真值对照与首次开机 NVRAM 说明
 
-| 维度 | 原厂 C3.80 原始定义 | 正式版固件改造后定义（`Modified24`） |
+| 维度 | 原厂 C3.80 原始定义 | 正式版固件改造后定义（`Modified24` 引入，`Modified26` 完整继承） |
 | :--- | :--- | :--- |
 | **菜单入口与属性坐标** | 设定菜单 -> `信息显示` / `Information display`<br>菜单句柄 `0x104C4D54`（行 `0x1D1F`），描述符 `0x114D7E58`<br>`PID 0x1111` -> `RAM 0xC24DD0EC`（`rom_default = 0` @ `0x114E3DF0`） | 菜单位置与属性地址保持不变，标题覆盖为 **`天文红光显示` / `Astro red display`**（全机身 36 种语言同步覆盖，字库字形命中率 `100%`） |
 | **选项 `0`（出厂重置默认）** | `SID 0x0240`：`光亮时用暗字体` / `Dark on light`（回调 `0x104CE0A4`）<br>使背面 `DISP` 参数信息屏呈刺眼的白底黑字 | **`关闭 (标准色彩)` / `Off (Standard)`**<br>背面 LCD 与 OLED EVF 保持原厂标准全彩显示；执行「重设所有设定」默认回到此项 |
@@ -153,7 +153,7 @@ flowchart LR
 
 ### 6.2 7 处零重叠补丁跨度与无状态单帧同步架构
 
-1. **`0x1002E1B0`（`astro_red_cave`，占用 `1,176` B，剩余 `2,232` B 空闲）**：存放 `tramp_vgc_set_csc`（`0x1002E1B0`）、`tramp_vgc_set_grid`（`0x1002E1E4`）、`tramp_vgc_frame_sync`（`0x1002E20C`）、`tramp_astro_red_lang_str`（`0x1002E2A8`）、`mat_luma_red_q14`（`0x1002E2F4`：`[12288, 0..0]`）、`astro_red_ui_override_table`（`0x1002E308`）及多语言 UTF-16LE 字符串池（`0x1002E37C..0x1002E648`）；
+1. **`0x1002E1B0`（`astro_red_cave`，占用 `1,176` B；`Modified26` 在紧邻的 `0x1002E650..0x1002E76C` 部署 `284` B 待机保焦跳板后，距 `0x1002EF00` 仍余 `1,940` B 空闲）**：存放 `tramp_vgc_set_csc`（`0x1002E1B0`）、`tramp_vgc_set_grid`（`0x1002E1E4`）、`tramp_vgc_frame_sync`（`0x1002E20C`）、`tramp_astro_red_lang_str`（`0x1002E2A8`）、`mat_luma_red_q14`（`0x1002E2F4`：`[12288, 0..0]`）、`astro_red_ui_override_table`（`0x1002E308`）及多语言 UTF-16LE 字符串池（`0x1002E37C..0x1002E648`）；
 2. **`0x10243422`（`vgc_set_csc` 入口跳板）**：仅当 `hdl->unit_off == 0x4000`（通道 1 LCD/EVF）、`(stage == 8, sub == 1)` 且 `u32[0xC24DD0EC] != 0` 时，将输出 CSC 矩阵指针重定向至 `mat_luma_red_q14`（`0x201454F0 = 0x00003000`）；通道 0（`unit_off == 0x0000` 外接 HDMI）原样放行；
 3. **`0x10244154`（`vgc_set_grid` 颜色掩码跳板）**：仅当 `r0 == 0x20145000`（通道 1）且 `u32[0xC24DD0EC] != 0` 时，执行 `bfc r5, #8, #16` 清零 `[0x20145618]` 的 `G/B` 字节并完整保留 `R` 与不透明度 `alpha`（如原厂 `0x03D8D8D8` -> 纯红 `0x030000D8`）；
 4. **`0x102435AE`（`vgc_update_src_buf` 无状态单帧即时同步）**：同时覆盖实时取景帧刷新（`0x1023D746`）与纯菜单/OSD 重绘（`0x1023DBD2`）。通过直接比对硬件寄存器 `[0x201454F0]` 当前首系数（`0x3000` vs `0x4000`）与 `[0xC24DD0EC]` 目标状态，**稳态下保持 `0` 次额外 MMIO 写入**；一旦菜单发生 `0 <-> 1` 翻转，无需额外 RAM 状态变量即可在单帧内调用 `0x1024341E` 并同步翻转 `[0x20145618]` 网格颜色，全程无面板重初始化黑屏闪烁；

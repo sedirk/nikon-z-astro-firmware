@@ -4,30 +4,30 @@
 
 ## 1. 当前优先任务状态总览
 
-当前正式版固件 **`Modified24`（`v3.80-modified24`）** 已完成同心彩圈抑制、通道增益加成归零（`1.0000×`）、暗电流与单像素星点保留、全快门无损压缩 / 未压缩 `packed-14` 等价直通、`PID 0x0526` 与 `PID 0x1111` 双正交借壳菜单切换、VGC 通道 1（背面 LCD + OLED EVF）纯红护眼夜视显示、M 档 `60"~600"` 扩展慢门及曝光后纯等待间隔拍摄的真机闭环验收。3 项阶段性优先任务状态总览如下：
+当前正式版固件 **`Modified26`（`v3.80-modified26`）** 已完成同心彩圈抑制、通道增益加成归零（`1.0000×`）、暗电流与单像素星点保留、全快门无损压缩 / 未压缩 `packed-14` 等价直通、`PID 0x0526` / `PID 0x1111` / `PID 0x4523` 三开关正交协同、VGC 通道 1（背面 LCD + OLED EVF）纯红护眼夜视显示、原生 Z 卡口线控镜头待机休眠与切回放无损保焦、M 档 `60"~600"` 扩展慢门及曝光后纯等待间隔拍摄的真机闭环验收。前序三大核心攻关课题已全部收口：
 
 | 优先级 | 课题名称 | 当前状态 | 核心结论摘要 | 关联报告 / 证据 |
-| :---: | :--- | :---: | :--- | :--- |
+| :---: | :--- | :--- | :--- | :--- |
 | **P1** | **1. 长曝未压缩直通 RAW 硬件位打包修复** | **已真机闭环集成** | 通过 `0x100A34D0 -> 0x1002DB5C`（`tramp_a34d0`）恢复前端 `format=3`（`16-bit LE`）输入的无损硬件 `14-bit`（`42,920,960` B）/ `12-bit`（`36,780,160` B）线性位打包；真机 `5s` 与 `60s` 共 9 张 NEF 实拍与 `LibRaw 0.22.2` 逐像素 `0` 差异、预览重叠 `0` | [MODIFIED23_UNCOMPRESSED_ASTRO_RAW_FIX_2026-11-18.md](MODIFIED23_UNCOMPRESSED_ASTRO_RAW_FIX_2026-11-18.md)、[evidence/m23_audit_metrics.json](evidence/m23_audit_metrics.json) |
-| **P2** | **2. 夜视红光模式（Night Vision Red Display）** | **已真机闭环发布 (`v3.80-modified24`)** | 逆向提取 Z8 `d11` 暖色显示架构，在 Z6 VGC 通道 1（`0x20144000` 背面 LCD + OLED EVF）实现 `Mode 2A LumaRed`（`0x201454F0 = 0x00003000`）与硬件网格纯红掩码（`0x20145618` `G=0, B=0`），借用设定菜单「信息显示」（`PID 0x1111`）并锁定 `DISP` 黑底亮字；通过 Unicorn `26+12+648` 项、`z6-qemu`（`RedGridDiffPx=5109`）与物理 Z6 真机验收，RAW/JPEG/HDMI 零污染 | [NIGHT_VISION_RED_DISPLAY_ARCHITECTURE.md](NIGHT_VISION_RED_DISPLAY_ARCHITECTURE.md)、[evidence/probe_modified24_native_result.json](evidence/probe_modified24_native_result.json)、[evidence/qemu_modified24_result.json](evidence/qemu_modified24_result.json) |
-| **P3** | **3. 对焦位置待机记忆（Standby Focus Retention）** | **待重新攻关** | 唯卓仕 AF 16mm F1.8 Z 等副厂步进马达镜头在机身待机自动休眠唤醒后复位至物理零点（假无限远 `∞`），丢失星点真无穷远合焦位置（如 `5.2m`）；冷启动关机重启正常，待机唤醒必丢 | [STANDBY_FOCUS_LOSS_INVESTIGATION.md](STANDBY_FOCUS_LOSS_INVESTIGATION.md) |
+| **P2** | **2. 夜视红光模式（Night Vision Red Display）** | **已真机闭环集成** | 逆向提取 Z8 `d11` 暖色显示架构，在 Z6 VGC 通道 1（`0x20144000` 背面 LCD + OLED EVF）实现 `Mode 2A LumaRed`（`0x201454F0 = 0x00003000`）与硬件网格纯红掩码（`0x20145618` `G=0, B=0`），借用设定菜单「信息显示」（`PID 0x1111`）并锁定 `DISP` 黑底亮字；RAW/JPEG/HDMI 零污染 | [NIGHT_VISION_RED_DISPLAY_ARCHITECTURE.md](NIGHT_VISION_RED_DISPLAY_ARCHITECTURE.md)、[evidence/probe_modified24_native_result.json](evidence/probe_modified24_native_result.json)、[evidence/qemu_modified24_result.json](evidence/qemu_modified24_result.json) |
+| **P3** | **3. 对焦位置待机记忆（Standby Focus Retention）** | **已真机闭环发布 (`v3.80-modified26`)** | 查明原生 Z 卡口镜头均走 `"ML_LENS"` 电源表且 `IPC_Case02` 置 `[0xC18D4158]=1` 硬拦截恢复；通过 `LensInfo.c` 4 处跳板（`0x10162CA0`、`0x10162BCE`、`0x10162C2A`、`0x10162D24`）+ `Free Hole B`（`0x1002E650`）洞穴联动原生「保存对焦位置」（`PID 0x4523`）与 `PID 0x460B` 单周期令牌 `buf[15]=0xA5`，通过 Unicorn `13+14` 组、QEMU 与唯卓仕真机闭环 | [STANDBY_FOCUS_RETENTION_ARCHITECTURE.md](STANDBY_FOCUS_RETENTION_ARCHITECTURE.md)、[evidence/probe_modified26_native_result.json](evidence/probe_modified26_native_result.json)、[evidence/qemu_modified26_result.json](evidence/qemu_modified26_result.json) |
 
 ---
 
-## 2. 当前唯一待攻关课题排查切入点与验收标准
+## 2. 下一阶段扩展路线图：移植新机身（Z8 / Z9 / Zf / Z6III / Z5II）原厂天文功能
 
-### P3. 对焦位置待机记忆（Standby Focus Position Retention）
-- **已核实现象与前序排查复盘**：
-  - 唯卓仕 AF 16mm F1.8 Z 等副厂线控镜头在关机冷启动（触发 `0x0410001f` 完整重挂载握手并执行镜头恢复流程）时可正常恢复焦点；但在待机自动休眠断电再半按快门唤醒时，镜头 MCU 冷复位回物理零点（假无限远 `∞`），机身仅走快速同步而未重发完整初始化与位置恢复序列，导致星点脱焦。
-  - 前序 4 轮尝试已排除的无效切入点（详见 [STANDBY_FOCUS_LOSS_INVESTIGATION.md](STANDBY_FOCUS_LOSS_INVESTIGATION.md)）：
-    - `0x10525AD6`：实为联机 PTP LiveView 函数，脱机单机拍摄不经过；
-    - `0x1025E8C2`：底层电源 Resume 时序过早，镜头 MCU 尚未完成 SPI 握手且 `r0` 对象未就绪；
-    - `0x1029A930`：`TBB 0x1029A7A0` 分支误挂在 Command `0x2b`，而非真正的 `MlLensConnectComplete` Command `0x2c`（`0x1029A946`），且未防止副厂镜头上报零点覆盖缓存焦点。
-- **下一轮排查切入点**：
-  1. 全链路对比「关机保存 -> 冷启动开机完整镜头挂载（`0x0410001f` -> NVRAM/RAM 焦点属性 `0x1ba2` / `0x1133` 读取 -> `0x104C4CA8` / Opcode 9 下发）」与「进入待机断电前状态保存 -> 待机唤醒卡口重新上电握手（含 `0x1029A946` Command `0x2c`）」两条状态机；
-  2. 重点核查待机进入前是否已将当前手动合焦脉冲写入持久缓存、唤醒握手期间副厂镜头自检上报的 `0` 零点是否覆盖了机身内存中的目标焦点值，以及唤醒完成后触发等价冷启动重挂载恢复所需的精确事件条件；
-  3. 保持单变量独立分支验证，未经真机实测确认有效前不合入正式发布包。
-- **验收标准**：「保存对焦位置」（`PID 0x1ba2`）开启时，使用唯卓仕 16mm F1.8 Z（及原厂 Z 卡口镜头）手动合焦至非零点位置（如 `5.2m`），经历机身待机定时器自动黑屏休眠并通过半按快门/AF-ON/菜单键唤醒后，对焦距离标尺与实际光学焦点稳定保持或自动回到休眠前合焦位置，无 `Err` 报错、无卡顿死循环。
+随着初代 Z6 基础 RAW 科学直通、夜视红光、600s 慢门与待机保焦在 `Modified26` 全面收口，后续功能演进已统一整编为独立中英文 TODO 路线图文档 **[TODO_NEW_CAMERA_ASTRO_FEATURES.md](TODO_NEW_CAMERA_ASTRO_FEATURES.md)**（英文版 **[TODO_NEW_CAMERA_ASTRO_FEATURES_EN.md](TODO_NEW_CAMERA_ASTRO_FEATURES_EN.md)**），分三梯队推进：
+
+1. **第一梯队（高确定性、纯 ARM 控制流与 UI 增强）**：
+   - **`TODO-01`**：星光视图（Starlight View `d10`，极限暗场实时取景增亮至 `-9 EV` 级并对焦峰值适配）；
+   - **`TODO-02`**：实时取景 **`400%`（超点对点）** 星点放大档位、放大自动峰值对焦与最大光圈实时取景（`a12` / `a13`）；
+   - **`TODO-03`**：长曝光肩屏（Top OLED）与取景器实时剩余秒数倒计时，并扩展 M 档慢门至 **`720"` / `900"`（15 分钟，`d7`）**。
+2. **第二梯队（依托 `Modified26` `LensInfo.c` 保焦基础设施）**：
+   - **`TODO-04`**：自定义按键一键保存 / 一键召回无穷远手动合焦书签（Focus Position Bookmark & Recall）；
+   - **`TODO-05`**：手动对焦环软锁止（防误触）与自定义线性对焦环行程映射。
+3. **第三梯队（深层显示调光与跨处理器边界评估）**：
+   - **`TODO-06`**：红光夜视模式自动联动专属超低屏幕/EVF 背光档位（`eDSID 0x027d`）；
+   - **`TODO-07`**：天文防震超长曝光延迟（`5s` / `10s`，扩展 `d5`）及 `RX62N` IBIS 协处理器像素位移边界可行性评估。
 
 ---
 
